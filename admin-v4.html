@@ -13,10 +13,15 @@ const SB='https://dxvqiiawthxwkypvsxci.supabase.co',API=SB+'/functions/v1/urna-p
    setTimeout(()=>location.replace('./mobile-v4.html?admin=negado'),1200);
    return;
   }
-  location.replace('./admin-v5.html');
+  msg.textContent='Abrindo painel administrativo…';
+  const panelUrl='https://raw.githubusercontent.com/lokojhow/urna-educativa/main/admin-v5.html?ts='+Date.now();
+  const html=await (await fetch(panelUrl,{cache:'no-store'})).text();
+  if(!html||!html.includes('Urna Educativa'))throw Error('Não foi possível carregar o painel.');
+  const extra='<script src="https://raw.githubusercontent.com/lokojhow/urna-educativa/main/admin-extra.js?ts='+Date.now()+'"><\/script>';
+  document.open();document.write(html.replace('</body>',extra+'</body>'));document.close();
  }catch(e){
   msg.textContent=e.message||'Não foi possível validar o acesso.';
-  setTimeout(()=>location.replace('./mobile-v4.html'),1500);
+  setTimeout(()=>location.replace('./mobile-v4.html'),1800);
  }
 })();
 </script></body></html>

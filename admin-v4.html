@@ -7,18 +7,20 @@ const SB='https://dxvqiiawthxwkypvsxci.supabase.co',API=SB+'/functions/v1/urna-p
  try{
   const r=await fetch(API+'?action=bootstrap',{headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'}}),d=await r.json().catch(()=>({}));
   if(!r.ok)throw Error(d.error||'Não foi possível validar o perfil.');
-  const papel=d?.pesquisador?.papel;
-  if(papel!=='admin'){
+  if(d?.pesquisador?.papel!=='admin'){
    msg.textContent='Acesso negado: seu perfil não possui permissão administrativa.';
-   setTimeout(()=>location.replace('./mobile-v4.html?admin=negado'),1200);
-   return;
+   setTimeout(()=>location.replace('./mobile-v4.html?admin=negado'),1200);return;
   }
   msg.textContent='Abrindo painel administrativo…';
-  const panelUrl='https://raw.githubusercontent.com/lokojhow/urna-educativa/main/admin-v5.html?ts='+Date.now();
-  const html=await (await fetch(panelUrl,{cache:'no-store'})).text();
-  if(!html||!html.includes('Urna Educativa'))throw Error('Não foi possível carregar o painel.');
-  const extra='<script src="https://raw.githubusercontent.com/lokojhow/urna-educativa/main/admin-extra.js?ts='+Date.now()+'"><\/script>';
-  document.open();document.write(html.replace('</body>',extra+'</body>'));document.close();
+  const ts=Date.now();
+  const [panelRes,extraRes]=await Promise.all([
+   fetch('https://raw.githubusercontent.com/lokojhow/urna-educativa/main/admin-v5.html?ts='+ts,{cache:'no-store'}),
+   fetch('https://raw.githubusercontent.com/lokojhow/urna-educativa/main/admin-extra.js?ts='+ts,{cache:'no-store'})
+  ]);
+  if(!panelRes.ok||!extraRes.ok)throw Error('Não foi possível carregar o painel atualizado.');
+  const html=await panelRes.text(),extraJs=await extraRes.text();
+  if(!html.includes('Urna Educativa'))throw Error('Painel inválido.');
+  document.open();document.write(html.replace('</body>','<script>'+extraJs.replace(/<\/script/gi,'<\\/script')+'<\/script></body>'));document.close();
  }catch(e){
   msg.textContent=e.message||'Não foi possível validar o acesso.';
   setTimeout(()=>location.replace('./mobile-v4.html'),1800);

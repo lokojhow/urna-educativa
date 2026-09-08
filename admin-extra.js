@@ -1,0 +1,23 @@
+(()=>{
+const style=document.createElement('style');
+style.textContent=`.peopleCard{background:#fff;border-radius:14px;padding:16px;margin:14px 0}.peopleList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.personRow{border:1px solid #e1e6ee;border-radius:12px;padding:12px;cursor:pointer;background:#fbfcfe}.personRow:hover{border-color:#1769cf}.personName{font-weight:900;font-size:16px}.personMeta{font-size:12px;color:#687386;margin-top:4px}.voteGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.voteitem.photo{display:flex;gap:12px;align-items:center}.voteitem.photo img{width:64px;height:74px;object-fit:cover;border-radius:9px;border:1px solid #d8dee8;background:#f1f3f6}.voteTxt{min-width:0}.peopleSearch{width:100%;padding:10px 12px;border:1px solid #bbc3ce;border-radius:9px;margin:8px 0 12px}@media(max-width:850px){.peopleList,.voteGrid{grid-template-columns:1fr}}`;
+document.head.appendChild(style);
+
+function personCardHost(){let box=document.getElementById('peopleCard');if(box)return box;const dash=document.getElementById('dash');if(!dash)return null;box=document.createElement('div');box.id='peopleCard';box.className='peopleCard';box.innerHTML='<h2 style="margin-top:0">Pessoas entrevistadas</h2><p class="muted">Toque no nome para ver em quem a pessoa votou.</p><input id="peopleSearch" class="peopleSearch" placeholder="Buscar por nome, telefone, bairro ou cidade"><div id="peopleCount" class="muted" style="margin-bottom:10px"></div><div id="peopleList" class="peopleList"></div>';
+const top3=document.getElementById('top3');if(top3&&top3.parentNode===dash)dash.insertBefore(box,top3.previousElementSibling||top3);else dash.appendChild(box);
+box.querySelector('#peopleSearch').addEventListener('input',renderPeople);
+return box;}
+function getCandidate(r){return r?.urna_candidatos||(Array.isArray(cands)?cands.find(c=>String(c.id)===String(r?.candidato_id)):null)||null}
+function thumbFor(r){const c=getCandidate(r);if(!c?.foto_url)return'';return `<img src="${esc(c.foto_url)}" alt="${esc(c.nome||'Candidato')}" onerror="this.style.display='none'">`}
+function renderPeople(){const box=personCardHost();if(!box)return;const q=(document.getElementById('peopleSearch')?.value||'').trim().toLowerCase();let es=filteredInterviews(selectedCity);if(q)es=es.filter(e=>{const p=e.urna_participantes||{};return[p.nome,p.telefone,p.municipio,p.bairro,p.endereco].some(v=>String(v||'').toLowerCase().includes(q))});es.sort((a,b)=>new Date(b.concluida_em||b.iniciada_em)-new Date(a.concluida_em||a.iniciada_em));document.getElementById('peopleCount').textContent=es.length+' pessoa(s) entrevistada(s)';document.getElementById('peopleList').innerHTML=es.map(e=>{const p=e.urna_participantes||{},u=users.find(x=>x.user_id===e.pesquisador_user_id);return `<div class="personRow" onclick="openVotes('${e.id}')"><div class="personName">${esc(participantLabel(e))}</div><div class="personMeta">${esc([p.telefone,cityOf(e),p.bairro].filter(Boolean).join(' • ')||'Sem dados adicionais')}</div><div class="personMeta">Pesquisador: ${esc(u?.nome||'—')} • ${esc(new Date(e.concluida_em||e.iniciada_em).toLocaleString('pt-BR'))}</div></div>`}).join('')||'<div class="muted">Nenhuma pessoa encontrada neste filtro.</div>'}
+
+const oldRenderDashboard=window.renderDashboard;
+window.renderDashboard=function(){if(typeof oldRenderDashboard==='function')oldRenderDashboard();renderPeople()};
+try{renderDashboard=window.renderDashboard}catch(e){}
+
+function enhancedOpenVotes(id){const e=(results.entrevistas||[]).find(x=>x.id===id);if(!e)return;const p=e.urna_participantes||{},u=users.find(x=>x.user_id===e.pesquisador_user_id),rs=votesOf(id);$('modalTitle').textContent=participantLabel(e);$('modalMeta').textContent=[p.telefone,cityOf(e),p.bairro,p.endereco,'Pesquisador: '+(u?.nome||'—'),new Date(e.concluida_em||e.iniciada_em).toLocaleString('pt-BR')].filter(Boolean).join(' • ');$('modalVotes').innerHTML=rs.length?`<div class="voteGrid">${rs.map(r=>{const c=getCandidate(r);return `<div class="voteitem photo">${thumbFor(r)}<div class="voteTxt"><b>${esc(r.urna_cargos?.nome||'Cargo')}</b><div>${esc(voteText(r))}</div>${c?.numero?`<div class="muted">Número ${esc(c.numero)}${c.partido?' • '+esc(c.partido):''}</div>`:''}</div></div>`}).join('')}</div>`:'<p>Nenhum voto encontrado.</p>';$('voteModal').classList.remove('hidden')}
+window.openVotes=enhancedOpenVotes;try{openVotes=enhancedOpenVotes}catch(e){}
+
+const obs=new MutationObserver(()=>{if(document.getElementById('app')&&!document.getElementById('app').classList.contains('hidden'))renderPeople()});obs.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class']});
+setTimeout(renderPeople,600);
+})();

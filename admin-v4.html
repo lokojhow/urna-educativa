@@ -1,1 +1,22 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./admin-v5.html"><title>Urna Educativa • Administração</title></head><body style="font-family:Arial;padding:24px">Abrindo o painel atualizado… <a href="./admin-v5.html">toque aqui</a>.</body></html>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Urna Educativa • Administração</title><style>body{margin:0;font-family:Arial;background:#071426;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}.box{max-width:520px}.muted{opacity:.8;font-size:14px}</style></head><body><div class="box"><h2>Urna Educativa</h2><p id="msg">Validando sua sessão e seu perfil…</p><p class="muted">Você não precisa fazer login novamente para entrar na Administração.</p></div><script src="./session-guard.js"></script><script>
+const SB='https://dxvqiiawthxwkypvsxci.supabase.co',API=SB+'/functions/v1/urna-pesquisa-api';
+(async()=>{
+ const msg=document.getElementById('msg');
+ const session=await window.UrnaAuthSession.getValidSession();
+ if(!session){location.replace('./mobile-v4.html?login=1');return}
+ try{
+  const r=await fetch(API+'?action=bootstrap',{headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'}}),d=await r.json().catch(()=>({}));
+  if(!r.ok)throw Error(d.error||'Não foi possível validar o perfil.');
+  const papel=d?.pesquisador?.papel;
+  if(papel!=='admin'){
+   msg.textContent='Acesso negado: seu perfil não possui permissão administrativa.';
+   setTimeout(()=>location.replace('./mobile-v4.html?admin=negado'),1200);
+   return;
+  }
+  location.replace('./admin-v5.html');
+ }catch(e){
+  msg.textContent=e.message||'Não foi possível validar o acesso.';
+  setTimeout(()=>location.replace('./mobile-v4.html'),1500);
+ }
+})();
+</script></body></html>
